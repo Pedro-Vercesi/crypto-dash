@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -11,6 +10,7 @@ import {
   TimeScale,
 } from "chart.js";
 import "chartjs-adapter-date-fns";
+import { useQuery } from "@tanstack/react-query";
 
 ChartJS.register(
   CategoryScale,
@@ -19,20 +19,21 @@ ChartJS.register(
   LineElement,
   Tooltip,
   Legend,
-  TimeScale
+  TimeScale,
 );
 
 const API_URL = import.meta.env.VITE_COIN_API_URL;
 
 const CoinChart = ({ coinId }) => {
-  const [chartData, setChartData] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchPrices = async () => {
+  const { data: chartData, isLoading } = useQuery({
+    queryKey: ["coinchart", coinId],
+    queryFn: async () => {
       const res = await fetch(
-        `${API_URL}/${coinId}/market_chart?vs_currency=usd&days=7`
+        `${API_URL}/${coinId}/market_chart?vs_currency=usd&days=7`,
       );
+
+      if (!res.ok) throw new Error("Coin not found");
+
       const data = await res.json();
 
       const prices = data.prices.map((price) => ({
@@ -40,7 +41,7 @@ const CoinChart = ({ coinId }) => {
         y: price[1], // price
       }));
 
-      setChartData({
+      return {
         datasets: [
           {
             label: "Price (USD)",
@@ -52,14 +53,11 @@ const CoinChart = ({ coinId }) => {
             tension: 0.3,
           },
         ],
-      });
+      };
+    },
+  });
 
-      setLoading(false);
-    };
-    fetchPrices();
-  }, [coinId]);
-
-  if (loading) return <p>Loading chart...</p>;
+  if (isLoading) return <p>Loading chart...</p>;
 
   return (
     <div style={{ marginTop: "30px" }}>

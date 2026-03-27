@@ -1,45 +1,40 @@
-import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import Spinner from "../components/Spinner";
 import CoinChart from "../components/CoinChart";
+import { useQuery } from "@tanstack/react-query";
 
 const API_URL = import.meta.env.VITE_COIN_API_URL;
 
 const CoinDetailsPage = () => {
   const { id } = useParams();
-  const [coin, setCoin] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    const fetchCoin = async () => {
-      try {
-        const res = await fetch(`${API_URL}/${id}`);
-        if (!res.ok) throw new Error("Failed to fetch data");
-        const data = await res.json();
-        setCoin(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const {
+    data: coin,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["details", id],
+    queryFn: async () => {
+      const res = await fetch(`${API_URL}/${id}`);
 
-    fetchCoin();
-  }, [id]);
+      if (!res.ok) throw new Error("Failed to fetch data");
+      const json = await res.json();
+      return json;
+    },
+  });
 
   return (
     <div className="coin-details-container">
       <Link to="/">🔙 Back To Home</Link>
 
-      <h1 className="coin details-title">
+      <h1 className="coin-details-title">
         {coin ? `${coin.name} (${coin.symbol.toUpperCase()})` : "Coin Details"}
       </h1>
 
-      {loading && <Spinner />}
-      {error && <p className="❌ error">{error}</p>}
+      {isLoading && <Spinner />}
+      {error && <p className="error">❌ {error.message}</p>}
 
-      {!loading && !error && (
+      {!isLoading && !error && (
         <>
           <img
             src={coin.image.large}
@@ -77,7 +72,7 @@ const CoinDetailsPage = () => {
               {new Date(coin.market_data.atl_date.usd).toLocaleDateString()}
             </h4>
             <h4>
-              Las Updated: {new Date(coin.last_updated).toLocaleDateString()}
+              Last Updated: {new Date(coin.last_updated).toLocaleDateString()}
             </h4>
           </div>
 
@@ -115,7 +110,7 @@ const CoinDetailsPage = () => {
         </>
       )}
 
-      {!loading && !error && !coin && <p>No data Found</p>}
+      {!isLoading && !error && !coin && <p>No data Found</p>}
     </div>
   );
 };
